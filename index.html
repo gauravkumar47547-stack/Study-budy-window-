@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyBuddy v7 - Fixed Hindi TTS</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; color: #333; }
+        body.dark { background: #1a1a1a; color: #e0e0e0; }
+        
+        .header { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 1rem; text-align: center; }
+        .header h1 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+        .tabs { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+        
+        button { padding: 0.6rem 1.2rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: bold; transition: transform 0.2s; }
+        button:hover { transform: scale(1.05); }
+        .btn-blue { background: #2196F3; color: white; }
+        .btn-green { background: #4CAF50; color: white; }
+        .btn-purple { background: #9c27b0; color: white; }
+        .btn-red { background: #f44336; color: white; }
+        .btn-dark { background: #333; color: white; }
+        .btn-cyan { background: #00bcd4; color: white; }
+        
+        .container { max-width: 1100px; margin: 1rem auto; padding: 0 1rem; }
+        .card { background: white; padding: 2rem; border-radius: 12px; margin-bottom: 1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        body.dark .card { background: #2a2a2a; }
+        .card h2 { color: #667eea; margin-bottom: 1rem; }
+        .hidden { display: none !important; }
+        
+        .upload-box { border: 3px dashed #667eea; border-radius: 12px; padding: 3rem 2rem; text-align: center; cursor: pointer; transition: background 0.3s; }
+        .upload-box:hover { background: rgba(102, 126, 234, 0.1); }
+        .upload-icon { font-size: 4rem; margin-bottom: 1rem; }
+        
+        .voice-panel { background: linear-gradient(135deg, #e1f5fe, #f3e5f5); padding: 1.2rem; border-radius: 10px; margin: 1rem 0; border: 2px solid #667eea; }
+        body.dark .voice-panel { background: linear-gradient(135deg, #1a3a52, #2a1a3a); }
+        .voice-btns { display: flex; gap: 1rem; justify-content: center; margin: 1rem 0; flex-wrap: wrap; }
+        .voice-btn { padding: 1rem 1.5rem; border: 3px solid transparent; border-radius: 10px; cursor: pointer; background: white; text-align: center; transition: all 0.3s; }
+        body.dark .voice-btn { background: #2a2a2a; }
+        .voice-btn:hover { transform: scale(1.05); }
+        .voice-btn.active { border-color: #667eea; background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .speed-ctrl { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 1rem 0; }
+        .speed-num { font-size: 1.3rem; font-weight: bold; min-width: 60px; text-align: center; color: #667eea; }
+        
+        .lang-selector { display: flex; gap: 1rem; justify-content: center; margin: 1rem 0; }
+        .lang-btn { padding: 0.8rem 1.5rem; border: 2px solid #667eea; border-radius: 8px; background: white; cursor: pointer; transition: all 0.3s; }
+        body.dark .lang-btn { background: #2a2a2a; }
+        .lang-btn.active { background: #667eea; color: white; }
+        
+        .controls { display: flex; gap: 0.5rem; justify-content: center; margin: 1rem 0; flex-wrap: wrap; }
+        .page-num { text-align: center; font-size: 1.1rem; font-weight: bold; color: #667eea; margin: 1rem 0; }
+        
+        #pdfCanvas { max-width: 100%; border: 2px solid #ddd; border-radius: 8px; display: block; margin: 0 auto; }
+        body.dark #pdfCanvas { border-color: #444; }
+        
+        #textView { background: white; padding: 2rem; border: 2px solid #ddd; border-radius: 8px; line-height: 2; font-size: 1.1rem; max-height: 500px; overflow-y: auto; display: none; user-select: text; }
+        body.dark #textView { background: #1a1a1a; border-color: #444; color: #e0e0e0; }
+        
+        .note-input { width: 100%; padding: 1rem; border: 2px solid #667eea; border-radius: 8px; font-size: 1rem; margin-bottom: 1rem; resize: vertical; min-height: 100px; font-family: Arial; }
+        body.dark .note-input { background: #1a1a1a; color: #e0e0e0; }
+        .note-title { width: 100%; padding: 0.8rem; border: 2px solid #667eea; border-radius: 8px; font-size: 1.1rem; margin-bottom: 0.5rem; font-weight: bold; }
+        body.dark .note-title { background: #1a1a1a; color: #e0e0e0; }
+        
+        .items { display: grid; gap: 1rem; margin-top: 1rem; }
+        .item { background: #f9f9f9; padding: 1.2rem; border-radius: 8px; border-left: 4px solid #667eea; }
+        body.dark .item { background: #333; }
+        .item-title { font-size: 1.2rem; font-weight: bold; color: #667eea; margin-bottom: 0.8rem; }
+        .item-text { font-size: 1rem; line-height: 1.6; margin-bottom: 0.8rem; white-space: pre-wrap; }
+        .item-meta { font-size: 0.85rem; color: #888; margin-top: 0.8rem; }
+        .empty { text-align: center; padding: 3rem; color: #999; font-size: 1.1rem; }
+        
+        .popup { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; z-index: 1000; }
+        .popup-content { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 2rem; border-radius: 15px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        body.dark .popup-content { background: #2a2a2a; }
+        .popup-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .popup-title { font-size: 1.5rem; font-weight: bold; color: #667eea; }
+        .close-btn { background: #f44336; color: white; border: none; padding: 0.5rem 1rem; border-radius: 5px; cursor: pointer; font-size: 1.2rem; }
+        
+        .warning-box { background: #fff3cd; border: 2px solid #ffc107; padding: 1rem; border-radius: 8px; margin: 1rem 0; }
+        body.dark .warning-box { background: #3a3000; border-color: #ffc107; }
+        .warning-box h4 { color: #856404; margin-bottom: 0.5rem; }
+        body.dark .warning-box h4 { color: #ffc107; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+    <div class="header">
+        <h1>📚 StudyBuddy v7</h1>
+        <p>Your Smart PDF Reading Companion</p>
+        <div class="tabs">
+            <button class="btn-blue" onclick="go('upload')">📤 Upload</button>
+            <button class="btn-green" onclick="go('reader')">📖 Reader</button>
+            <button class="btn-purple" onclick="go('notes');loadNotes()">📝 Notes</button>
+            <button class="btn-cyan" onclick="go('vocab');loadVoc()">📖 Vocabulary</button>
+            <button class="btn-dark" onclick="toggleDark()">🌙 Dark</button>
+        </div>
+    </div>
+
+    <div id="upload" class="container">
+        <div class="card">
+            <h2>📚 Upload Your PDF</h2>
+            <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">📄</div>
+                <h3>Click or Drag & Drop</h3>
+                <p style="margin-top: 0.5rem; color: #888;">Upload PDF files to start reading</p>
+            </div>
+            <input type="file" id="fileInput" accept=".pdf" style="display:none;" onchange="load(event)">
+        </div>
+    </div>
+
+    <div id="reader" class="container hidden">
+        <div class="card">
+            <h2>📖 <span id="fname">Reading</span></h2>
+            
+            <div class="warning-box">
+                <h4>⚠️ Hindi TTS Browser Support:</h4>
+                <p><strong>Works Best:</strong> Google Chrome, Microsoft Edge (desktop)</p>
+                <p><strong>Limited:</strong> Firefox, Safari, Mobile browsers</p>
+                <p style="margin-top: 0.5rem;">If Hindi TTS doesn't work, try switching to Chrome or Edge browser.</p>
+            </div>
+            
+            <div class="voice-panel">
+                <h3 style="text-align:center; margin-bottom: 1rem;">🎙️ Voice & Language Settings</h3>
+                
+                <div class="lang-selector">
+                    <button class="lang-btn active" onclick="setLang('auto')" id="langAuto">🤖 Auto-Detect</button>
+                    <button class="lang-btn" onclick="setLang('en')" id="langEn">🇬🇧 English</button>
+                    <button class="lang-btn" onclick="setLang('hi')" id="langHi">🇮🇳 Hindi</button>
+                </div>
+                
+                <div class="voice-btns">
+                    <div class="voice-btn active" onclick="setVoice('female')">
+                        <div style="font-size: 2rem;">👩</div>
+                        <div style="margin-top: 0.5rem;">Female Voice</div>
+                    </div>
+                    <div class="voice-btn" onclick="setVoice('male')">
+                        <div style="font-size: 2rem;">👨</div>
+                        <div style="margin-top: 0.5rem;">Male Voice</div>
+                    </div>
+                </div>
+                
+                <div class="speed-ctrl">
+                    <button class="btn-blue" onclick="speedChange(-0.1)">🐢 Slower</button>
+                    <span class="speed-num" id="speedNum">1.0x</span>
+                    <button class="btn-blue" onclick="speedChange(0.1)">🐰 Faster</button>
+                </div>
+                
+                <div style="text-align: center; margin-top: 1rem;">
+                    <button class="btn-purple" onclick="testVoice()">🎵 Test Current Voice</button>
+                </div>
+            </div>
+
+            <div class="page-num" id="page">Page 1 of 1</div>
+            
+            <div class="controls">
+                <button class="btn-blue" id="vpdf" onclick="view('pdf')">📄 PDF View</button>
+                <button class="btn-green" id="vtext" onclick="view('text')">📝 Text View</button>
+                <button class="btn-purple" onclick="prev()">⬅️ Previous</button>
+                <button class="btn-purple" onclick="next()">Next ➡️</button>
+                <button class="btn-cyan" onclick="zoomIn()">🔍 Zoom +</button>
+                <button class="btn-cyan" onclick="zoomOut()">🔍 Zoom -</button>
+                <button class="btn-green" id="readBtn" onclick="readPage()">🔊 Read Page</button>
+                <button class="btn-purple" onclick="addNote()">📝 Add Note</button>
+                <button class="btn-red" onclick="closeReader()">❌ Close</button>
+            </div>
+
+            <canvas id="pdfCanvas"></canvas>
+            <div id="textView"></div>
+        </div>
+    </div>
+
+    <div id="notes" class="container hidden">
+        <div class="card">
+            <h2>📝 My Notes</h2>
+            <div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap: wrap;">
+                <button class="btn-green" onclick="createNote()">➕ New Note</button>
+                <button class="btn-cyan" onclick="exportNotes()">💾 Export</button>
+                <button class="btn-red" onclick="clearNotes()">🗑️ Clear All</button>
+            </div>
+            <div id="notesList" class="items"></div>
+        </div>
+    </div>
+
+    <div id="vocab" class="container hidden">
+        <div class="card">
+            <h2>📖 My Vocabulary</h2>
+            <div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap: wrap;">
+                <button class="btn-cyan" onclick="exportVoc()">💾 Export</button>
+                <button class="btn-red" onclick="clearVoc()">🗑️ Clear All</button>
+            </div>
+            <div id="vocList" class="items"></div>
+        </div>
+    </div>
+
+    <div id="popup" class="popup" onclick="if(event.target===this)hidePopup()">
+        <div class="popup-content">
+            <div class="popup-header">
+                <div class="popup-title" id="ptitle">Word</div>
+                <button class="close-btn" onclick="hidePopup()">✖️</button>
+            </div>
+            <div id="pcontent"></div>
+            <div style="text-align:center; margin-top:1rem;">
+                <button class="btn-green" id="saveBtn" onclick="saveWord()">💾 Save to Vocabulary</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notePopup" class="popup" onclick="if(event.target===this)hideNotePopup()">
+        <div class="popup-content">
+            <div class="popup-header">
+                <div class="popup-title">📝 Note</div>
+                <button class="close-btn" onclick="hideNotePopup()">✖️</button>
+            </div>
+            <input type="text" class="note-title" id="noteTitle" placeholder="Note Title">
+            <textarea class="note-input" id="noteContent" placeholder="Write your note here..."></textarea>
+            <p style="color:#888; font-size:0.9rem; margin-bottom:1rem;">📍 Context: <span id="noteContext">General</span></p>
+            <div style="text-align:center;">
+                <button class="btn-green" onclick="saveNote()">💾 Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        
+        let pdf = null, pg = 1, total = 1, scale = 1.5;
+        let voiceType = 'female';
+        let spd = 1.0;
+        let word = '', mean = '', sel = '';
+        let currentFileName = '';
+        let currentNoteIndex = -1;
+        let currentLang = 'auto'; // auto, en, hi
+        
+        const synth = window.speechSynthesis;
+        let availableVoices = [];
+        
+        // Load voices
+        function loadVoices() {
+            availableVoices = synth.getVoices();
+            console.log('Available voices:', availableVoices.map(v => `${v.name} (${v.lang})`));
+        }
+        
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        function go(s) {
+            ['upload', 'reader', 'notes', 'vocab'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(s).classList.remove('hidden');
+        }
+
+        function toggleDark() {
+            document.body.classList.toggle('dark');
+            localStorage.setItem('dark', document.body.classList.contains('dark'));
+        }
+
+        if (localStorage.getItem('dark') === 'true') toggleDark();
+
+        function setLang(lang) {
+            currentLang = lang;
+            ['langAuto', 'langEn', 'langHi'].forEach(id => {
+                document.getElementById(id).classList.remove('active');
+            });
+            document.getElementById('lang' + lang.charAt(0).toUpperCase() + lang.slice(1)).classList.add('active');
+        }
+
+        function setVoice(t) {
+            voiceType = t;
+            document.querySelectorAll('.voice-btn').forEach(v => v.classList.remove('active'));
+            event.target.closest('.voice-btn').classList.add('active');
+        }
+
+        function speedChange(d) {
+            spd = Math.max(0.5, Math.min(2.0, spd + d));
+            document.getElementById('speedNum').textContent = spd.toFixed(1) + 'x';
+        }
+
+        function detectLanguage(txt) {
+            if (currentLang !== 'auto') return currentLang;
+            const hindiPattern = /[\u0900-\u097F]/;
+            return hindiPattern.test(txt) ? 'hi' : 'en';
+        }
+
+        function getVoice(txt) {
+            const lang = detectLanguage(txt);
+            const voices = availableVoices.length > 0 ? availableVoices : synth.getVoices();
+            
+            console.log(`Getting voice for language: ${lang}`);
+            
+            if (lang === 'hi') {
+                // Try to find Hindi voice
+                const hindiVoices = voices.filter(v => 
+                    v.lang.includes('hi') || 
+                    v.lang.includes('HI') ||
+                    v.name.toLowerCase().includes('hindi')
+                );
+                
+                console.log('Hindi voices found:', hindiVoices.map(v => v.name));
+                
+                if (hindiVoices.length > 0) {
+                    return hindiVoices[0];
+                }
+                
+                // Fallback: Try Google Hindi voices specifically
+                const googleHindi = voices.find(v => 
+                    v.name.includes('Google') && v.lang.startsWith('hi')
+                );
+                if (googleHindi) return googleHindi;
+                
+                console.warn('No Hindi voice found, using default');
+            }
+            
+            // English voice selection
+            if (voiceType === 'male') {
+                return voices.find(v => 
+                    (v.name.includes('Male') || v.name.includes('David') || v.name.includes('James')) && 
+                    v.lang.includes('en')
+                ) || voices.find(v => v.lang.includes('en'));
+            } else {
+                return voices.find(v => 
+                    (v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Victoria')) && 
+                    v.lang.includes('en')
+                ) || voices.find(v => v.lang.includes('en'));
+            }
+        }
+
+        function speak(txt) {
+            if (synth.speaking) synth.cancel();
+            
+            const lang = detectLanguage(txt);
+            const u = new SpeechSynthesisUtterance(txt);
+            const v = getVoice(txt);
+            
+            if (v) {
+                u.voice = v;
+                console.log(`Using voice: ${v.name} (${v.lang})`);
+            } else {
+                console.warn('No suitable voice found');
+            }
+            
+            u.rate = spd;
+            u.pitch = (voiceType === 'male') ? 0.8 : 1.1;
+            u.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
+            
+            u.onerror = (e) => {
+                console.error('Speech error:', e);
+                alert('❌ Text-to-speech error. Try Chrome or Edge browser for Hindi support.');
+            };
+            
+            synth.speak(u);
+        }
+
+        function testVoice() {
+            const lang = currentLang === 'auto' ? 'en' : currentLang;
+            const testTexts = {
+                'en': 'Hello! This is a test of the English voice.',
+                'hi': 'नमस्ते! यह हिंदी आवाज़ का परीक्षण है।'
+            };
+            
+            const originalLang = currentLang;
+            if (lang !== 'auto') {
+                currentLang = lang;
+            }
+            
+            speak(testTexts[lang]);
+            
+            setTimeout(() => {
+                currentLang = originalLang;
+            }, 100);
+        }
+
+        function readPage() {
+            const txt = document.getElementById('textView').textContent.trim();
+            if (!txt) {
+                alert('⚠️ Switch to Text Mode first!');
+                return;
+            }
+
+            if (synth.speaking) {
+                synth.cancel();
+                document.getElementById('readBtn').textContent = '🔊 Read Page';
+                return;
+            }
+
+            document.getElementById('readBtn').textContent = '⏸️ Stop Reading';
+            
+            const lang = detectLanguage(txt);
+            const u = new SpeechSynthesisUtterance(txt);
+            const v = getVoice(txt);
+            
+            if (v) {
+                u.voice = v;
+                console.log(`Reading with voice: ${v.name} (${v.lang})`);
+            }
+            
+            u.rate = spd;
+            u.pitch = (voiceType === 'male') ? 0.8 : 1.1;
+            u.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
+            
+            u.onend = () => {
+                document.getElementById('readBtn').textContent = '🔊 Read Page';
+            };
+            
+            u.onerror = (e) => {
+                console.error('Speech error:', e);
+                document.getElementById('readBtn').textContent = '🔊 Read Page';
+                alert('❌ Text-to-speech error. For Hindi, please use Chrome or Edge browser.');
+            };
+            
+            synth.speak(u);
+        }
+
+        async function load(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            currentFileName = file.name;
+            document.getElementById('fname').textContent = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = async function(ev) {
+                const data = new Uint8Array(ev.target.result);
+                pdf = await pdfjsLib.getDocument(data).promise;
+                total = pdf.numPages;
+                pg = 1;
+                await render(pg);
+                go('reader');
+                view('pdf');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function render(num) {
+            const page = await pdf.getPage(num);
+            const canvas = document.getElementById('pdfCanvas');
+            const ctx = canvas.getContext('2d');
+            const viewport = page.getViewport({ scale: scale });
+            
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            
+            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+            
+            const textContent = await page.getTextContent();
+            let txt = '';
+            textContent.items.forEach(i => txt += i.str + ' ');
+            document.getElementById('textView').textContent = txt;
+            document.getElementById('page').textContent = `Page ${num} of ${total}`;
+            
+            if (synth.speaking) {
+                synth.cancel();
+                document.getElementById('readBtn').textContent = '🔊 Read Page';
+            }
+        }
+
+        function view(v) {
+            const c = document.getElementById('pdfCanvas');
+            const t = document.getElementById('textView');
+            
+            if (v === 'pdf') {
+                c.style.display = 'block';
+                t.style.display = 'none';
+                document.getElementById('vpdf').className = 'btn-blue';
+                document.getElementById('vtext').className = 'btn-green';
+            } else {
+                c.style.display = 'none';
+                t.style.display = 'block';
+                document.getElementById('vpdf').className = 'btn-green';
+                document.getElementById('vtext').className = 'btn-blue';
+            }
+        }
+
+        async function next() {
+            if (pg < total) {
+                pg++;
+                await render(pg);
+            }
+        }
+
+        async function prev() {
+            if (pg > 1) {
+                pg--;
+                await render(pg);
+            }
+        }
+
+        function zoomIn() {
+            scale += 0.25;
+            if (scale > 3) scale = 3;
+            render(pg);
+        }
+
+        function zoomOut() {
+            scale -= 0.25;
+            if (scale < 0.75) scale = 0.75;
+            render(pg);
+        }
+
+        function closeReader() {
+            pdf = null;
+            if (synth.speaking) synth.cancel();
+            go('upload');
+        }
+
+        document.addEventListener('mouseup', async function(e) {
+            if (!e.target.closest('#textView')) return;
+            
+            setTimeout(async () => {
+                const s = window.getSelection().toString().trim();
+                if (!s) return;
+                
+                sel = s;
+                const words = s.split(/\s+/);
+                
+                if (words.length === 1) {
+                    await dict(s);
+                } else {
+                    await translate(s);
+                }
+            }, 100);
+        });
+
+        async function dict(w) {
+            word = w;
+            document.getElementById('ptitle').textContent = w.toUpperCase();
+            document.getElementById('pcontent').innerHTML = '<p style="text-align:center;padding:2rem;">Loading...</p>';
+            document.getElementById('popup').style.display = 'block';
+            document.getElementById('saveBtn').style.display = 'inline-block';
+            
+            try {
+                const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${w}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const entry = data[0];
+                    let html = '<div style="background:#f5f5f5;padding:1.5rem;border-radius:10px;">';
+                    
+                    if (entry.phonetic) {
+                        html += `<p style="color:#666;font-style:italic;margin-bottom:1rem;">🔊 ${entry.phonetic}</p>`;
+                    }
+                    
+                    if (entry.meanings && entry.meanings.length > 0) {
+                        const m = entry.meanings[0];
+                        html += `<p style="font-weight:bold;color:#667eea;margin-bottom:0.5rem;">${m.partOfSpeech}</p>`;
+                        html += `<p style="margin-bottom:0.8rem;">📖 ${m.definitions[0].definition}</p>`;
+                        
+                        if (m.definitions[0].example) {
+                            html += `<p style="font-style:italic;color:#666;background:rgba(102,126,234,0.1);padding:0.5rem;border-radius:5px;margin-bottom:0.8rem;">💬 "${m.definitions[0].example}"</p>`;
+                        }
+                        
+                        html += `<button class="btn-cyan" onclick="speak('${w.replace(/'/g, "\\'")}')">🔊 Listen</button>`;
+                        mean = m.definitions[0].definition;
+                    }
+                    
+                    html += '</div>';
+                    document.getElementById('pcontent').innerHTML = html;
+                } else {
+                    document.getElementById('pcontent').innerHTML = '<p style="text-align:center;color:#f44336;padding:2rem;">❌ Word not found</p>';
+                }
+            } catch {
+                document.getElementById('pcontent').innerHTML = '<p style="text-align:center;color:#f44336;padding:2rem;">❌ Error loading definition</p>';
+            }
+        }
+
+        async function translate(txt) {
+            word = txt;
+            document.getElementById('ptitle').textContent = '🌐 Translation';
+            document.getElementById('pcontent').innerHTML = '<p style="text-align:center;padding:2rem;">Translating...</p>';
+            document.getElementById('popup').style.display = 'block';
+            document.getElementById('saveBtn').style.display = 'none';
+            
+            try {
+                const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(txt)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    let tr = '';
+                    data[0].forEach(i => {
+                        if (i && i[0]) tr += i[0];
+                    });
+                    
+                    let html = '<div style="background:#f5f5f5;padding:1.5rem;border-radius:10px;">';
+                    html += `<h3 style="color:#667eea;margin-bottom:0.5rem;">📖 English:</h3>`;
+                    html += `<p style="line-height:1.6;margin-bottom:0.5rem;">${txt}</p>`;
+                    html += `<button class="btn-cyan" onclick="speak('${txt.replace(/'/g, "\\'")}')">🔊 English</button>`;
+                    html += `<h3 style="color:#764ba2;margin:1rem 0 0.5rem;">🌐 Hindi:</h3>`;
+                    html += `<p style="font-size:1.3rem;font-weight:bold;color:#764ba2;line-height:1.8;margin-bottom:0.5rem;">${tr}</p>`;
+                    html += `<button class="btn-purple" onclick="speak('${tr.replace(/'/g, "\\'")}')">🔊 Hindi</button>`;
+                    html += '</div>';
+                    
+                    document.getElementById('pcontent').innerHTML = html;
+                }
+            } catch {
+                document.getElementById('pcontent').innerHTML = '<p style="text-align:center;color:#f44336;padding:2rem;">❌ Translation error</p>';
+            }
+        }
+
+        function hidePopup() {
+            document.getElementById('popup').style.display = 'none';
+        }
+
+        function saveWord() {
+            const voc = JSON.parse(localStorage.getItem('voc') || '[]');
+            voc.push({
+                word: word,
+                mean: mean,
+                date: new Date().toLocaleString()
+            });
+            localStorage.setItem('voc', JSON.stringify(voc));
+            alert('✅ Word saved to vocabulary!');
+            hidePopup();
+        }
+
+        function addNote() {
+            currentNoteIndex = -1;
+            document.getElementById('noteTitle').value = '';
+            document.getElementById('noteContent').value = '';
+            document.getElementById('noteContext').textContent = `${currentFileName} - Page ${pg}`;
+            document.getElementById('notePopup').style.display = 'block';
+        }
+
+        function createNote() {
+            currentNoteIndex = -1;
+            document.getElementById('noteTitle').value = '';
+            document.getElementById('noteContent').value = '';
+            document.getElementById('noteContext').textContent = 'General';
+            document.getElementById('notePopup').style.display = 'block';
+        }
+
+        function editNote(i) {
+            const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+            const note = notes[i];
+            currentNoteIndex = i;
+            document.getElementById('noteTitle').value = note.title;
+            document.getElementById('noteContent').value = note.content;
+            document.getElementById('noteContext').textContent = note.context;
+            document.getElementById('notePopup').style.display = 'block';
+        }
+
+        function saveNote() {
+            const title = document.getElementById('noteTitle').value.trim();
+            const content = document.getElementById('noteContent').value.trim();
+            
+            if (!title || !content) {
+                alert('⚠️ Please fill both title and content!');
+                return;
+            }
+            
+            const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+            const noteData = {
+                title: title,
+                content: content,
+                context: document.getElementById('noteContext').textContent,
+                date: new Date().toLocaleString()
+            };
+            
+            if (currentNoteIndex === -1) {
+                notes.unshift(noteData);
+            } else {
+                notes[currentNoteIndex] = noteData;
+            }
+            
+            localStorage.setItem('notes', JSON.stringify(notes));
+            alert('✅ Note saved successfully!');
+            hideNotePopup();
+            loadNotes();
+        }
+
+        function hideNotePopup() {
+            document.getElementById('notePopup').style.display = 'none';
+        }
+
+        function loadNotes() {
+            const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+            const list = document.getElementById('notesList');
+            
+            if (notes.length === 0) {
+                list.innerHTML = '<div class="empty">📝 No notes yet. Create your first note!</div>';
+                return;
+            }
+            
+            list.innerHTML = notes.map((n, i) => `
+                <div class="item">
+                    <div class="item-title">${n.title}</div>
+                    <div class="item-text">${n.content}</div>
+                    <div class="item-meta">📍 ${n.context} • 📅 ${n.date}</div>
+                    <div style="margin-top:1rem;display:flex;gap:0.5rem;">
+                        <button class="btn-blue" onclick="editNote(${i})">✏️ Edit</button>
+                        <button class="btn-red" onclick="delNote(${i})">🗑️ Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function delNote(i) {
+            if (!confirm('Delete this note?')) return;
+            const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+            notes.splice(i, 1);
+            localStorage.setItem('notes', JSON.stringify(notes));
+            loadNotes();
+        }
+
+        function clearNotes() {
+            if (!confirm('Delete all notes? This cannot be undone!')) return;
+            localStorage.removeItem('notes');
+            loadNotes();
+        }
+
+        function exportNotes() {
+            const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+            if (notes.length === 0) {
+                alert('No notes to export!');
+                return;
+            }
+            
+            let txt = '📝 STUDYBUDDY NOTES\n\n';
+            notes.forEach((n, i) => {
+                txt += `${i + 1}. ${n.title}\n${n.content}\n\n📍 ${n.context}\n📅 ${n.date}\n${'='.repeat(60)}\n\n`;
+            });
+            
+            download(txt, 'StudyBuddy_Notes.txt');
+        }
+
+        function loadVoc() {
+            const voc = JSON.parse(localStorage.getItem('voc') || '[]');
+            const list = document.getElementById('vocList');
+            
+            if (voc.length === 0) {
+                list.innerHTML = '<div class="empty">📖 No vocabulary words yet. Select words while reading!</div>';
+                return;
+            }
+            
+            list.innerHTML = voc.map((v, i) => `
+                <div class="item">
+                    <div class="item-title">${v.word}</div>
+                    <p style="margin:0.5rem 0;">${v.mean}</p>
+                    <div class="item-meta">📅 ${v.date}</div>
+                    <button class="btn-red" style="margin-top:0.5rem;" onclick="delVoc(${i})">🗑️ Delete</button>
+                </div>
+            `).join('');
+        }
+
+        function delVoc(i) {
+            const voc = JSON.parse(localStorage.getItem('voc') || '[]');
+            voc.splice(i, 1);
+            localStorage.setItem('voc', JSON.stringify(voc));
+            loadVoc();
+        }
+
+        function clearVoc() {
+            if (!confirm('Delete all vocabulary? This cannot be undone!')) return;
+            localStorage.removeItem('voc');
+            loadVoc();
+        }
+
+        function exportVoc() {
+            const voc = JSON.parse(localStorage.getItem('voc') || '[]');
+            if (voc.length === 0) {
+                alert('No vocabulary to export!');
+                return;
+            }
+            
+            let txt = '📖 STUDYBUDDY VOCABULARY\n\n';
+            voc.forEach((v, i) => {
+                txt += `${i + 1}. ${v.word.toUpperCase()}\n   ${v.mean}\n   ${v.date}\n\n`;
+            });
+            
+            download(txt, 'StudyBuddy_Vocabulary.txt');
+        }
+
+        function download(text, filename) {
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            alert('✅ File exported successfully!');
+        }
+    </script>
+</body>
+</html>
